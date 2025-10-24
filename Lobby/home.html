@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+    <title>Tiled Map Movement</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap');
+
+canvas {
+  image-rendering: pixelated; /* Optional for canvas scaling */
+}
+
+        html,
+        body {
+            margin: 0;
+            padding: 0;
+            overflow: hidden;
+            /* Prevent scrollbars on window */
+            height: 100%;
+            width: 100%;
+        }
+
+        canvas {
+            display: block;
+            /* Remove inline block gaps */
+            position: fixed;
+            /* Stay fixed in viewport */
+            top: 0;
+            left: 0;
+        }
+    </style>
+</head>
+
+<body>
+    <canvas id="gameCanvas" width="1920" height="1088"></canvas>
+    <script src="start-room.js"></script> <!-- Your map data JS -->
+    <script type="module" src="game.js"></script> <!-- Your game logic -->
+    <script>
+        ctx.font = '16px "Press Start 2P", monospace';
+ctx.fillStyle = 'white';
+ctx.textBaseline = 'top';
+
+    </script>
+</body>
+
+</html>

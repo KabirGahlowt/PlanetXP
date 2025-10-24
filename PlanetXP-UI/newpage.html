@@ -1,0 +1,398 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Quiz Page — River Quest</title>
+    <style>
+        body, html {
+            height: 100%;
+            margin: 0;
+            padding: 0;
+            font-family: Arial, sans-serif;
+            background-image: url('assets/background.png');
+            background-repeat: no-repeat;
+            background-position: center top;
+            background-size: cover;
+            image-rendering: pixelated;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            background-color: #222;
+        }
+
+        .container {
+            width: 600px;
+            background: rgba(0, 0, 0, 0.85);
+            padding: 30px 40px;
+            margin-top: 50px;
+            border-radius: 18px;
+            box-shadow: 0 0 20px rgba(0, 0, 0, 0.7);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 18px;
+            backdrop-filter: blur(2px);
+        }
+
+        .status-bar {
+            width: 100%;
+            height: 24px;
+            background: rgba(15, 15, 15, 0.9);
+            border-radius: 7px;
+            overflow: hidden;
+            border: 3px solid #fff;
+            box-sizing: border-box;
+            display: flex;
+            align-items: center;
+        }
+
+        .progress-bar {
+            height: 100%;
+            width: 0%;
+            background: linear-gradient(90deg, #7be3ff, #ffb86b);
+            transition: width 0.35s ease-in-out;
+        }
+
+        .question {
+            width: 100%;
+            background: rgba(34, 34, 34, 0.95);
+            border-radius: 7px;
+            border: 3px solid #fff;
+            padding: 15px 10px;
+            font-size: 1.25rem;
+            color: #fff;
+            text-align: center;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.5);
+        }
+
+        .options {
+            width: 100%;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 14px;
+            list-style: none;
+            padding: 0;
+            margin: 0;
+        }
+
+        .options li {
+            background: rgba(144, 0, 255, 0.9);
+            color: #f2ff00;
+            border-radius: 7px;
+            border: 2px solid #fff;
+            padding: 13px 10px;
+            text-align: center;
+            font-size: 1.05rem;
+            cursor: pointer;
+            user-select: none;
+            transition: all 0.15s ease;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.4);
+            backdrop-filter: blur(1px);
+        }
+
+        .options li:hover { transform: translateY(-2px); }
+
+        .options li.correct {
+            background-color: rgba(46, 204, 113, 0.95);
+            border-color: #27ae60;
+            cursor: default;
+            color: #02111a;
+            transform: none;
+        }
+
+        .options li.wrong {
+            background-color: rgba(231, 76, 60, 0.95);
+            border-color: #c0392b;
+            cursor: default;
+            color: #fff;
+            transform: none;
+        }
+
+        .lives {
+            font-size: 1.05rem;
+            color: #fff;
+            margin-top: 6px;
+            background: rgba(0, 0, 0, 0.6);
+            padding: 6px 12px;
+            border-radius: 12px;
+        }
+
+        .game-over {
+            font-size: 1.15rem;
+            color: #ff8b8b;
+            font-weight: bold;
+            text-align: center;
+            margin-top: 6px;
+            background: rgba(0, 0, 0, 0.7);
+            padding: 8px 14px;
+            border-radius: 10px;
+            display: none;
+        }
+
+        .next-btn {
+            background-color: rgba(39, 174, 96, 0.95);
+            border: 2px solid #fff;
+            border-radius: 8px;
+            color: white;
+            padding: 10px 20px;
+            font-size: 1rem;
+            cursor: pointer;
+            margin-top: 6px;
+            display: none;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.4);
+            transition: all 0.12s ease;
+        }
+
+        .next-btn:hover { transform: translateY(-2px); }
+
+        .gif-container {
+            width: 100%;
+            height: 200px;
+            background: #333;
+            border: 4px solid #fff;
+            border-radius: 12px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            box-sizing: border-box;
+            margin-bottom: 2px;
+        }
+
+        .quiz-gif {
+            max-width: 100%;
+            max-height: 190px;
+            object-fit: contain;
+            image-rendering: pixelated;
+        }
+
+        .tiny {
+            font-size: 0.9rem;
+            color: #cfd8dc;
+        }
+    </style>
+</head>
+<body>
+    <div class="container" role="main" aria-labelledby="quizTitle">
+        <div class="gif-container" aria-hidden="true">
+            <img src="assets/river.gif" alt="Animated river" class="quiz-gif" />
+        </div>
+
+        <div class="status-bar" aria-hidden="true">
+            <div class="progress-bar" id="progressBar"></div>
+        </div>
+
+        <div class="question" id="questionText" aria-live="polite"></div>
+
+        <ul class="options" id="optionsList" role="list"></ul>
+
+        <div class="lives" id="livesDisplay">Lives: 3</div>
+
+        <div id="gameOverMessage" class="game-over" role="status"></div>
+
+        <button id="nextButton" class="next-btn" aria-hidden="true">Next Question</button>
+        <div class="tiny">Answer all questions to return to the game. Wrong answers cost a life.</div>
+    </div>
+
+    <script>
+        // Replace with your questions or import from questions.js if you prefer
+        const questions = [
+            {
+                question: "Which of the following is the main cause of river pollution?",
+                options: [
+                    "Industrial waste discharge",
+                    "Excessive fishing activity",
+                    "Climate change",
+                    "Natural erosion"
+                ],
+                answerIndex: 0
+            },
+            {
+                question: "What type of waste mainly causes oxygen depletion in rivers?",
+                options: [
+                    "Organic wastes like sewage and animal waste",
+                    "Plastic waste",
+                    "Heavy metals",
+                    "Excessive sunlight"
+                ],
+                answerIndex: 0
+            },
+            {
+                question: "Which of these is a common effect of nutrient pollution in rivers?",
+                options: [
+                    "Algal blooms causing oxygen depletion",
+                    "Increase in fish population",
+                    "Improved water clarity",
+                    "Decrease in sediment levels"
+                ],
+                answerIndex: 0
+            },
+            {
+                question: "What human activity contributes most to sediment pollution in rivers?",
+                options: [
+                    "Deforestation and soil erosion",
+                    "Fishing",
+                    "Swimming",
+                    "Urban street cleaning"
+                ],
+                answerIndex: 0
+            },
+            {
+                question: "Which is the best method to reduce river pollution from agricultural run-off?",
+                options: [
+                    "Using buffer zones of plants near riverbanks",
+                    "Increasing fertilizer use",
+                    "Building dams",
+                    "Draining wetlands"
+                ],
+                answerIndex: 0
+            }
+        ];
+
+        let currentQuestionIndex = 0;
+        let lives = 3;
+        const totalQuestions = questions.length;
+
+        const progressBar = document.getElementById('progressBar');
+        const livesDisplay = document.getElementById('livesDisplay');
+        const questionText = document.getElementById('questionText');
+        const optionsList = document.getElementById('optionsList');
+        const nextButton = document.getElementById('nextButton');
+        const gameOverMessage = document.getElementById('gameOverMessage');
+
+        function updateProgressBar() {
+            // show percentage of completed questions
+            const pct = Math.round((currentQuestionIndex / totalQuestions) * 100);
+            progressBar.style.width = pct + '%';
+        }
+
+        function updateLives() {
+            livesDisplay.textContent = `Lives: ${lives}`;
+        }
+
+        function showQuestion(index) {
+            const q = questions[index];
+            questionText.textContent = `Q${index + 1}. ${q.question}`;
+            optionsList.innerHTML = '';
+            q.options.forEach((opt, i) => {
+                const li = document.createElement('li');
+                li.textContent = opt;
+                li.dataset.index = i;
+                li.tabIndex = 0;
+                li.setAttribute('role', 'button');
+                li.addEventListener('click', onOptionClick);
+                li.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') onOptionClick({ target: li }); });
+                optionsList.appendChild(li);
+            });
+            nextButton.style.display = 'none';
+            nextButton.setAttribute('aria-hidden', 'true');
+            gameOverMessage.style.display = 'none';
+            gameOverMessage.textContent = '';
+        }
+
+        function disableOptions() {
+            [...optionsList.children].forEach(li => {
+                li.removeEventListener('click', onOptionClick);
+                li.style.cursor = 'default';
+                li.tabIndex = -1;
+            });
+        }
+
+        function onOptionClick(event) {
+            const selectedLi = event.target;
+            // guard: if already disabled, ignore
+            if (!selectedLi.dataset.index) return;
+
+            const selectedIdx = Number(selectedLi.dataset.index);
+            const correctIdx = questions[currentQuestionIndex].answerIndex;
+
+            if (selectedIdx === correctIdx) {
+                selectedLi.classList.add('correct');
+                // update progress immediately
+                currentQuestionIndex++;
+                updateProgressBar();
+
+                // mark as completed when all questions done
+                if (currentQuestionIndex === totalQuestions) {
+                    // Show success message, set flag, update user progress, then redirect
+                    gameOverMessage.style.display = 'block';
+                    gameOverMessage.textContent = 'You answered all questions correctly! Returning to game...';
+                    nextButton.style.display = 'none';
+                    nextButton.setAttribute('aria-hidden', 'true');
+
+                    // === Completion snippet (you provided) ===
+                    sessionStorage.setItem('quizCompleted', 'true');
+
+                    const current = JSON.parse(localStorage.getItem('rq_current') || 'null');
+                    if (current) {
+                        const users = JSON.parse(localStorage.getItem('rq_users') || '{}');
+                        if (users[current.username]) {
+                            users[current.username].progress = users[current.username].progress || { level: 1, score: 0, completedQuizzes: 0 };
+                            users[current.username].progress.completedQuizzes = (users[current.username].progress.completedQuizzes || 0) + 1;
+                            // optional: add score points
+                            users[current.username].progress.score = (users[current.username].progress.score || 0) + 10;
+                            localStorage.setItem('rq_users', JSON.stringify(users));
+                        }
+                    }
+                    // small delay so user sees message
+                    setTimeout(() => {
+                        window.location.href = 'canvas.html';
+                    }, 1400);
+                    // === end completion snippet ===
+
+                } else {
+                    // show next button to proceed to next question
+                    nextButton.style.display = 'block';
+                    nextButton.setAttribute('aria-hidden', 'false');
+                }
+            } else {
+                selectedLi.classList.add('wrong');
+                lives--;
+                updateLives();
+
+                if (lives <= 0) {
+                    // Game over
+                    gameOverMessage.style.display = 'block';
+                    gameOverMessage.textContent = 'Game Over! You lost all lives. Returning to dashboard...';
+                    nextButton.style.display = 'none';
+                    nextButton.setAttribute('aria-hidden', 'true');
+
+                    // Optionally update user progress to record failure or decrement score
+                    const current = JSON.parse(localStorage.getItem('rq_current') || 'null');
+                    if (current) {
+                        const users = JSON.parse(localStorage.getItem('rq_users') || '{}');
+                        if (users[current.username]) {
+                            users[current.username].progress = users[current.username].progress || { level: 1, score: 0, completedQuizzes: 0 };
+                            // small penalty
+                            users[current.username].progress.score = Math.max(0, (users[current.username].progress.score || 0) - 5);
+                            localStorage.setItem('rq_users', JSON.stringify(users));
+                        }
+                    }
+
+                    setTimeout(() => {
+                        // send back to dashboard or canvas depending on your flow
+                        window.location.href = 'dashboard.html';
+                    }, 1600);
+                } else {
+                    // allow continuing same question or show next button? We'll let user try remaining options disabled
+                    nextButton.style.display = 'none';
+                }
+            }
+
+            // disable options after a selection to prevent multiple clicks
+            disableOptions();
+        }
+
+        nextButton.addEventListener('click', () => {
+            if (currentQuestionIndex < totalQuestions) {
+                showQuestion(currentQuestionIndex);
+            }
+        });
+
+        // Initialize UI on load
+        updateProgressBar();
+        updateLives();
+        showQuestion(currentQuestionIndex);
+    </script>
+</body>
+</html>
